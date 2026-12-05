@@ -30,6 +30,11 @@ import mergeIcon from '../../src/icons/git-merge-symbolic.svg';
 import boardsIcon from '../../src/icons/checklist-symbolic.svg';
 import labelIcon from '../../src/icons/label-symbolic.svg';
 import codeIcon from '../../src/icons/code-symbolic.svg';
+import sizeIcon from '../../src/icons/size-symbolic.svg';
+import opacityIcon from '../../src/icons/opacity-symbolic.svg';
+import desktopIcon from '../../src/icons/desktop-symbolic.svg';
+import desktopOffIcon from '../../src/icons/desktop-off-symbolic.svg';
+import widgetCustomIcon from '../../src/icons/widget-custom-symbolic.svg';
 import appIcon from '../../src/icons/sourceglance-symbolic.svg';
 import githubIcon from '../../src/icons/github-symbolic.svg';
 import gitlabIcon from '../../src/icons/gitlab-symbolic.svg';
@@ -48,6 +53,11 @@ export const ICONS = {
     boards: boardsIcon,
     label: labelIcon,
     code: codeIcon,
+    size: sizeIcon,
+    opacity: opacityIcon,
+    desktop: desktopIcon,
+    desktopOff: desktopOffIcon,
+    widgetCustom: widgetCustomIcon,
     ...SYMBOLIC,
 };
 

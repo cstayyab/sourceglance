@@ -48,6 +48,7 @@ import {ProjectStore} from './projectStore.js';
 import {ProjectsEditor} from './projectsEditor.js';
 import {Store} from './store.js';
 import {WatchList} from './watchList.js';
+import {WidgetsPage} from './widgetsPage.js';
 import {ICONS, LOCAL_NETWORK_TEXT, element, errorText, groupsFor, iconNode, timeAgo, toolbarButtons} from './views.js';
 import appIcon from '../../src/icons/sourceglance-app.svg';
 
@@ -150,6 +151,18 @@ class App {
             }),
             boardsList: new BoardsList({settings: this.settings, names: this.names}),
             sourceOf: account => this.state.sources.find(src => src.account.id === account.id),
+        });
+        // Glance → Widgets: the cards, as on the desktop.
+        this.widgets = new WidgetsPage({
+            root: $('widgets-page'),
+            settings: this.settings,
+            notify: text => {
+                $('widgets-message').textContent = text;
+                clearTimeout(this._widgetsMessage);
+                this._widgetsMessage = setTimeout(() => {
+                    $('widgets-message').textContent = '';
+                }, 4000);
+            },
         });
         await listen('open-page', ({payload}) => this.openPage(payload));
         this.openPage('issues');
@@ -436,6 +449,7 @@ class App {
         this._renderStatus();
         this._renderSectionPages(pageInfo(this.page).section);
         this._renderAccounts();
+        this.widgets?.update(this.state);
         if (!$('accounts-card').hidden)
             this._showCard();
         if (pageInfo(this.page).section === 'tasks')

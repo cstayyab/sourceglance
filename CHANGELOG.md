@@ -34,7 +34,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with the Accounts card in the header. **Desktop cards**, like the Ubuntu widgets: Summary,
   Issues, Pull requests, Project Boards and your own cards sit on the desktop under every
   window, on every Space, and stay put in Mission Control. Drag one by its header to move it;
-  the spot is remembered, also on a second display. Optional Dock icon and start at login.
+  the spot is remembered, also on a second display. **Glance → Widgets** shows the cards as on
+  Ubuntu: drag them into order, set each one's size and opacity, keep one off the desktop,
+  hide it under Add widget, or make your own from filters; the gear sets the size, opacity and
+  arrangement for all of them. Optional Dock icon and start at login.
   Reaching a server on your local network asks for macOS's Local Network permission, and
   says how to turn it on if it's off.
 - **A Setup wizard for macOS:** `Source-Glance-X.Y.Z.pkg` opens Apple's Installer and installs
