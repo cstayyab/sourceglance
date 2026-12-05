@@ -1,6 +1,8 @@
 //! Source Glance for macOS (ADR 0006). The commands JavaScript can call. Requests are in
-//! net.rs, sign-ins in secrets.rs, settings in settings.rs and the menu bar in tray.rs.
+//! net.rs, sign-ins in secrets.rs, settings in settings.rs, the menu bar in tray.rs and the
+//! desktop cards in cards.rs.
 
+mod cards;
 #[cfg(target_os = "macos")]
 mod macos;
 mod net;
@@ -17,6 +19,7 @@ use tauri::{Emitter, Manager, State, WindowEvent};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tauri_plugin_opener::OpenerExt;
 
+use cards::Cards;
 use net::{ApiRequest, ApiResponse, Instance, NetError};
 use secrets::{Secrets, ACCOUNT_PREFIX};
 use settings::{base_from_id, Settings};
@@ -334,6 +337,53 @@ fn set_bar<R: tauri::Runtime>(app: &tauri::AppHandle<R>, on: bool) {
         if let Some(popover) = app.get_webview_window("popover") {
             let _ = popover.hide();
         }
+        // The popover puts the cards back when the switch is on again.
+        app.state::<Cards>().close_all(app);
+    }
+}
+
+/// Shows these desktop cards where the popover worked out they go, and closes the others.
+#[tauri::command]
+async fn cards_set(app: tauri::AppHandle, places: Vec<cards::Place>) -> Result<(), String> {
+    if places.is_empty() || app.state::<Tray>().is_on() {
+        app.state::<Cards>().set(&app, places)
+    } else {
+        // With the Top bar off there are no cards.
+        Ok(())
+    }
+}
+
+/// A card's header was pressed, so its next moves are a drag to save.
+#[tauri::command]
+fn card_drag_started(cards: State<'_, Cards>, id: String) {
+    cards.drag_started(&id);
+}
+
+/// The displays and the room each leaves for cards.
+#[tauri::command]
+fn displays(app: tauri::AppHandle) -> Vec<cards::Display> {
+    cards::displays(&app)
+}
+
+/// Saves where a card was dragged to, and tells every window.
+fn save_card_position<R: tauri::Runtime>(app: &tauri::AppHandle<R>, id: &str, x: i32, y: i32) {
+    let state = app.state::<AppState>();
+    let mut positions = state
+        .settings
+        .all()
+        .get("widget-positions")
+        .and_then(Value::as_object)
+        .cloned()
+        .unwrap_or_default();
+    positions.insert(id.to_string(), serde_json::json!([x, y]));
+    if let Ok(value) = state
+        .settings
+        .set("widget-positions", Value::Object(positions))
+    {
+        let _ = app.emit(
+            "settings-changed",
+            serde_json::json!({"key": "widget-positions", "value": value, "origin": null}),
+        );
     }
 }
 
@@ -589,6 +639,15 @@ pub fn run() {
                 user_agent: format!("sourceglance/{version}"),
             });
             app.manage(Tray::default());
+            app.manage(Cards::default());
+            // A display added, removed or rearranged: the popover places the cards again.
+            #[cfg(target_os = "macos")]
+            {
+                let handle = app.handle().clone();
+                macos::on_displays_changed(move || {
+                    let _ = handle.emit("displays-changed", ());
+                });
+            }
             // Starting Source Glance (Spotlight, the Dock, or at login) turns the Top bar on,
             // like the app icon's start request on Ubuntu.
             let _ = app
@@ -655,6 +714,10 @@ pub fn run() {
                 }
                 let _ = window.hide();
             }
+            (label, WindowEvent::Moved(_)) if cards::card_of(label).is_some() => {
+                let app = window.app_handle();
+                app.state::<Cards>().moved(app, label, save_card_position);
+            }
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
@@ -674,6 +737,9 @@ pub fn run() {
             open_main,
             hide_popover,
             size_popover,
+            cards_set,
+            card_drag_started,
+            displays,
             quit_app,
             set_dock_icon,
             start_at_login,

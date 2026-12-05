@@ -31,12 +31,15 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   you don't follow from the popovers, the window and the menu-bar counts. The window is laid
   out like Ubuntu's: Glance (Widgets, System Tray), Tasks (All Tasks, Issues, Pull requests,
   Project Boards, with search), Settings (Accounts, Preferences, Startup, About) and Exit,
-  with the Accounts card in the header. Optional Dock icon and start at login.
+  with the Accounts card in the header. **Desktop cards**, like the Ubuntu widgets: Summary,
+  Issues, Pull requests, Project Boards and your own cards sit on the desktop under every
+  window, on every Space, and stay put in Mission Control. Drag one by its header to move it;
+  the spot is remembered, also on a second display. Optional Dock icon and start at login.
   Reaching a server on your local network asks for macOS's Local Network permission, and
   says how to turn it on if it's off.
 - **A Setup wizard for macOS:** `Source-Glance-X.Y.Z.pkg` opens Apple's Installer and installs
   Source Glance for you only, in `~/Applications`, with no administrator password and no
-  scripts. **Settings → Uninstall Source Glance** removes it again, and can also remove your
+  scripts. **Settings → About → Uninstall Source Glance** removes it again, and can also remove your
   sign-ins and settings. A `.dmg` is still built for anyone who'd rather drag the app in.
   Both are unsigned for now: see [Installing on macOS](docs/installing-macos.md).
 

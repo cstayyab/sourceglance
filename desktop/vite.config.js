@@ -27,6 +27,7 @@ export default defineConfig({
             input: {
                 main: fileURLToPath(new URL('index.html', import.meta.url)),
                 popover: fileURLToPath(new URL('popover.html', import.meta.url)),
+                card: fileURLToPath(new URL('card.html', import.meta.url)),
             },
         },
     },

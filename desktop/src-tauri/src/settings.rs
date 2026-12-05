@@ -10,6 +10,7 @@ use std::sync::Mutex;
 
 use serde_json::{Map, Value};
 
+use crate::cards::is_card_id;
 use crate::net::{Instance, GITHUB_COM, GITLAB_COM};
 
 /// Keys JavaScript may set, and their JSON types.
@@ -22,9 +23,18 @@ const KEYS: &[(&str, &str)] = &[
     ("toolbar-buttons", "array"),
     ("collapsed-sections", "array"),
     ("collapsed-groups", "array"),
+    // The desktop cards (see checked_card_map and is_card_id).
     ("widgets", "array"),
+    ("widgets-off-desktop", "array"),
+    ("custom-widgets", "array"),
     ("widget-positions", "object"),
+    ("widget-layout", "object"),
     ("widget-opacity", "number"),
+    ("widget-opacities", "object"),
+    ("widget-size", "string"),
+    ("widget-sizes", "object"),
+    ("widget-arrangement", "string"),
+    ("widget-backdrop", "bool"),
     ("start-automatically", "bool"),
     ("check-updates", "bool"),
     ("token-changed", "number"),
@@ -195,6 +205,38 @@ fn checked_text_list(value: &Value, keep: impl Fn(&str) -> bool) -> Value {
     Value::Array(kept)
 }
 
+/// A map from card ids to values `keep` accepts; anything else is dropped.
+fn checked_card_map(value: &Value, keep: impl Fn(&Value) -> bool) -> Value {
+    let kept = value
+        .as_object()
+        .map(|map| {
+            map.iter()
+                .filter(|(id, entry)| is_card_id(id) && keep(entry))
+                .take(100)
+                .map(|(id, entry)| (id.clone(), entry.clone()))
+                .collect()
+        })
+        .unwrap_or_default();
+    Value::Object(kept)
+}
+
+/// A spot as [x, y], whole numbers within `limit` of zero.
+fn is_spot(value: &Value, limit: i64) -> bool {
+    value.as_array().is_some_and(|pair| {
+        pair.len() == 2
+            && pair
+                .iter()
+                .all(|n| n.as_i64().is_some_and(|n| n.abs() <= limit))
+    })
+}
+
+const CARD_SIZES: [&str; 3] = ["small", "medium", "large"];
+
+/// A card's opacity in percent, as the schema allows: 30 to 100.
+fn is_opacity(value: &Value) -> bool {
+    value.as_i64().is_some_and(|n| (30..=100).contains(&n))
+}
+
 /// "owner/name" with GitHub's characters.
 fn is_repo(text: &str) -> bool {
     let part = |p: &str| {
@@ -248,6 +290,29 @@ impl Settings {
             "hidden-boards" => checked_text_list(&value, |key| key.chars().count() <= 500),
             // The watch list: owner/name only, like isValidRepo() in model.js.
             "repositories" => checked_text_list(&value, is_repo),
+            "widgets" | "widgets-off-desktop" => checked_text_list(&value, is_card_id),
+            // One JSON object per custom card; model.js checks each field when it reads them.
+            "custom-widgets" => {
+                let list = checked_text_list(&value, |text| text.len() <= 4000);
+                Value::Array(list.as_array().unwrap().iter().take(50).cloned().collect())
+            }
+            "widget-positions" => checked_card_map(&value, |v| is_spot(v, 100_000)),
+            "widget-layout" => checked_card_map(&value, |v| is_spot(v, 100)),
+            "widget-opacities" => checked_card_map(&value, is_opacity),
+            "widget-sizes" => checked_card_map(&value, |v| {
+                v.as_str().is_some_and(|t| CARD_SIZES.contains(&t))
+            }),
+            "widget-opacity" if !is_opacity(&value) => return Err("not an opacity".into()),
+            "widget-size" if !value.as_str().is_some_and(|t| CARD_SIZES.contains(&t)) => {
+                return Err("unknown size".into())
+            }
+            "widget-arrangement" => {
+                let known = ["top-right", "right", "top", "left", "bottom"];
+                if !value.as_str().is_some_and(|v| known.contains(&v)) {
+                    return Err("unknown arrangement".into());
+                }
+                value
+            }
             "group-by" => {
                 // "owner" is the old name for "organization", as on Ubuntu.
                 let known = ["project", "platform", "organization", "owner"];
@@ -326,6 +391,11 @@ mod tests {
         let settings = Settings::load(None);
         assert!(settings.set("widget-opacity", Value::from(92)).is_ok());
         assert!(settings.set("widget-opacity", Value::from("x")).is_err());
+        assert!(settings.set("widget-opacity", Value::from(10)).is_err());
+        assert!(settings.set("widget-size", Value::from("huge")).is_err());
+        assert!(settings
+            .set("widget-arrangement", Value::from("middle"))
+            .is_err());
         assert!(settings.set("anything", Value::from(1)).is_err());
     }
 
@@ -430,5 +500,38 @@ mod tests {
         );
         assert_eq!(base_from_id("github.com").as_deref(), Some(GITHUB_COM));
         assert_eq!(base_from_id("nonsense"), None);
+    }
+
+    #[test]
+    fn card_settings_keep_only_cards_and_sane_values() {
+        let settings = Settings::load(None);
+        let saved = settings
+            .set(
+                "widgets",
+                serde_json::json!(["summary", "custom-a1", "../evil", "projects"]),
+            )
+            .unwrap();
+        assert_eq!(saved, serde_json::json!(["summary", "custom-a1"]));
+        let saved = settings
+            .set(
+                "widget-positions",
+                serde_json::json!({"summary": [10, -20], "issues": [1], "prs": ["a", 2], "x": [1, 2]}),
+            )
+            .unwrap();
+        assert_eq!(saved, serde_json::json!({"summary": [10, -20]}));
+        let saved = settings
+            .set(
+                "widget-opacities",
+                serde_json::json!({"summary": 50, "issues": 5, "prs": 100}),
+            )
+            .unwrap();
+        assert_eq!(saved, serde_json::json!({"summary": 50, "prs": 100}));
+        let saved = settings
+            .set(
+                "widget-sizes",
+                serde_json::json!({"summary": "large", "issues": "tiny"}),
+            )
+            .unwrap();
+        assert_eq!(saved, serde_json::json!({"summary": "large"}));
     }
 }

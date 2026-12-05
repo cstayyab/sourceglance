@@ -3788,7 +3788,10 @@ dependencies = [
 name = "sourceglance"
 version = "0.18.0"
 dependencies = [
+ "block2",
  "keyring",
+ "objc2",
+ "objc2-app-kit",
  "objc2-foundation",
  "objc2-service-management",
  "reqwest 0.12.28",

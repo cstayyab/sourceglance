@@ -1,9 +1,12 @@
-//! macOS-only code: the Dock icon, the login item, and moving the app to the Trash when it's
-//! uninstalled.
+//! macOS-only code: the Dock icon, the login item, the desktop cards' windows, and moving the
+//! app to the Trash when it's uninstalled.
 
 use std::path::{Path, PathBuf};
+use std::ptr::NonNull;
 
-use objc2_foundation::{NSFileManager, NSString, NSURL};
+use block2::RcBlock;
+use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
+use objc2_foundation::{NSFileManager, NSNotification, NSNotificationCenter, NSString, NSURL};
 use objc2_service_management::{SMAppService, SMAppServiceStatus};
 use tauri::{ActivationPolicy, AppHandle};
 
@@ -61,4 +64,48 @@ pub fn forget_receipt(home: &Path) {
         .arg(home)
         .args(["--forget", "io.github.omer-gh.sourceglance.app"])
         .output();
+}
+
+#[link(name = "CoreGraphics", kind = "framework")]
+extern "C" {
+    fn CGWindowLevelForKey(key: i32) -> i32;
+}
+
+/// kCGDesktopIconWindowLevelKey: the level Finder draws the desktop icons at.
+const DESKTOP_ICON_LEVEL_KEY: i32 = 18;
+
+/// Puts a card's window on the desktop, the way Übersicht does (ADR 0006): just above the
+/// desktop icons and below every window, on every Space, left in place by Mission Control and
+/// Show Desktop, and out of Cmd-Tab and Cmd-`. It still takes clicks.
+pub fn put_on_desktop<R: tauri::Runtime>(window: &tauri::WebviewWindow<R>) {
+    let card = window.clone();
+    let _ = window.run_on_main_thread(move || {
+        let Ok(pointer) = card.ns_window() else {
+            return;
+        };
+        // Safety: Tauri's NSWindow, used on the main thread while the window exists.
+        let ns_window = unsafe { &*(pointer as *const NSWindow) };
+        let level = unsafe { CGWindowLevelForKey(DESKTOP_ICON_LEVEL_KEY) } as isize + 1;
+        ns_window.setLevel(level);
+        ns_window.setCollectionBehavior(
+            NSWindowCollectionBehavior::CanJoinAllSpaces
+                | NSWindowCollectionBehavior::Stationary
+                | NSWindowCollectionBehavior::IgnoresCycle,
+        );
+        ns_window.setHasShadow(false);
+        ns_window.setIgnoresMouseEvents(false);
+    });
+}
+
+/// Runs `changed` whenever a display is added, removed, moved or resized, or the Dock or menu
+/// bar changes the room left on one.
+pub fn on_displays_changed(changed: impl Fn() + 'static) {
+    let center = NSNotificationCenter::defaultCenter();
+    let name = NSString::from_str("NSApplicationDidChangeScreenParametersNotification");
+    let block = RcBlock::new(move |_: NonNull<NSNotification>| changed());
+    let observer = unsafe {
+        center.addObserverForName_object_queue_usingBlock(Some(&name), None, None, &block)
+    };
+    // Kept for as long as the app runs.
+    std::mem::forget(observer);
 }

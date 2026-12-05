@@ -29,6 +29,7 @@ import prClosedIcon from '../../src/icons/pr-closed-symbolic.svg';
 import mergeIcon from '../../src/icons/git-merge-symbolic.svg';
 import boardsIcon from '../../src/icons/checklist-symbolic.svg';
 import labelIcon from '../../src/icons/label-symbolic.svg';
+import codeIcon from '../../src/icons/code-symbolic.svg';
 import appIcon from '../../src/icons/sourceglance-symbolic.svg';
 import githubIcon from '../../src/icons/github-symbolic.svg';
 import gitlabIcon from '../../src/icons/gitlab-symbolic.svg';
@@ -46,6 +47,7 @@ export const ICONS = {
     prMerged: mergeIcon,
     boards: boardsIcon,
     label: labelIcon,
+    code: codeIcon,
     ...SYMBOLIC,
 };
 

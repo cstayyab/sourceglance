@@ -125,6 +125,21 @@ export function sizePopover(width, height) {
     return invoke('size_popover', {width, height});
 }
 
+/** Shows these desktop cards ({id, x, y, width, height} in points) and closes the others. */
+export function setCards(places) {
+    return invoke('cards_set', {places});
+}
+
+/** A card's header was pressed: Rust saves where it's dragged to. */
+export function cardDragStarted(id) {
+    return invoke('card_drag_started', {id});
+}
+
+/** The displays: {x, y, width, height, work: {x, y, width, height}, primary}, in points. */
+export function displays() {
+    return invoke('displays');
+}
+
 export function quitApp() {
     return invoke('quit_app');
 }

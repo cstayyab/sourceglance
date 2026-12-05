@@ -89,10 +89,21 @@ and newer items go first.
 - **Rearrange items:** hold ⌘ and drag a menu-bar item to move it, so the ones you use most
   sit closer to the right.
 
+## Desktop cards
+
+Source Glance puts cards with your lists on the desktop, under every window, like the Ubuntu
+widgets: Summary by default. They're on every Space and stay put in Mission Control. Drag a
+card by its header to move it; it remembers the spot, also on a second display, and goes back
+there when that display is connected again.
+
+With **Stage Manager** on, macOS hides everything on the desktop, cards included, unless
+**Show desktop items** is on (System Settings → Desktop & Dock → Stage Manager). A card
+that's covered by a window draws itself again once you can see it.
+
 ## Removing it
 
-Open Source Glance, click **Settings**, then **Uninstall Source Glance…**. It turns off
-starting at login, moves the app to the Trash and quits. Tick **Also remove my sign-ins from
+Open Source Glance, click **Settings** → **About**, then **Uninstall Source Glance…**.
+It turns off starting at login, moves the app to the Trash and quits. Tick **Also remove my sign-ins from
 the Keychain, and my settings** to remove those too; otherwise they stay for when you
 reinstall. Your GitHub and GitLab accounts aren't touched either way: a personal access
 token stays valid until you revoke it on the website.

@@ -4,11 +4,14 @@ import {listBadge, menuWidth} from '@shared/model.js';
 import {listen} from '@tauri-apps/api/event';
 
 import {Actions} from './actions.js';
+import {CARD_PLACE_KEYS, cardPlaces} from './cardLayout.js';
 import {
     Settings,
     hidePopover,
+    displays,
     openMain,
     quitApp,
+    setCards,
     setStartAtLogin,
     sizePopover,
     startAtLogin,
@@ -186,10 +189,27 @@ store.connect(() => {
     show();
 });
 
+// The desktop cards: placed again when a card setting changes or the displays do, one update
+// at a time, like the menu bar.
+let cardsQueue = Promise.resolve();
+let cardsTimer = null;
+function placeCards() {
+    clearTimeout(cardsTimer);
+    cardsTimer = setTimeout(() => {
+        cardsQueue = cardsQueue
+            .then(async () => setCards(cardPlaces(settings, await displays())))
+            .catch(e => console.error('sourceglance: placing the desktop cards failed', e));
+    }, 100);
+}
+
 settings.connect(key => {
     if (key === 'layout' || key === 'toolbar-buttons')
         refreshTray();
+    if (CARD_PLACE_KEYS.has(key))
+        placeCards();
 });
+await listen('displays-changed', placeCards);
+placeCards();
 
 // Redraw the icons in the new text colour when the menu bar turns light or dark.
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshTray);
