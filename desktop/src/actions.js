@@ -217,7 +217,7 @@ export class Actions {
     async _pickAssignees(item) {
         // GitLab assigns by user id, so keep its members ({id, username}) for the request.
         const gitlab = item.platform === 'gitlab';
-        const members = await this._load(item, ({client, token}) => this._cachedList('assignees', item,
+        const members = this._store.fake ? this._store.fakePeople(item) : await this._load(item, ({client, token}) => this._cachedList('assignees', item,
             () => gitlab
                 ? client.listMembers(token, item.projectId)
                 : client.listAssignable(token, item.repo).then(logins => logins.map(username => ({username})))));
@@ -236,7 +236,7 @@ export class Actions {
     }
 
     async _pickLabels(item) {
-        const labels = await this._load(item, ({client, token}) => this._cachedList('labels', item,
+        const labels = this._store.fake ? this._store.fakeLabels(item) : await this._load(item, ({client, token}) => this._cachedList('labels', item,
             () => item.platform === 'gitlab' ? client.listLabels(token, item.projectId) : client.listLabels(token, item.repo)));
         if (!labels)
             return;

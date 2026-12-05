@@ -46,6 +46,8 @@ export const SYMBOLIC = {
     trash: svg('<path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.75 9h6.5l.75-9M6.75 7v4M9.25 7v4"/>'),
     // edit-symbolic: a draft on a project board, and renaming a project.
     draft: svg('<path d="M10.5 2.5l3 3-8 8h-3v-3z"/><path d="M9 4l3 3"/>'),
+    // edit-copy-symbolic: Copy reference and Copy link.
+    copy: svg('<rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.5"/><path d="M10.75 5.25V3.5a1.25 1.25 0 0 0-1.25-1.25h-6A1.25 1.25 0 0 0 2.25 3.5v6a1.25 1.25 0 0 0 1.25 1.25h1.75"/>'),
     // view-reveal-symbolic: Preview.
     preview: svg('<path d="M1.5 8s2.5-4.75 6.5-4.75S14.5 8 14.5 8 12 12.75 8 12.75 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
     // The editor's toolbar: format-text-bold, -italic and -strikethrough, view-list-bullet and

@@ -414,3 +414,19 @@ input.switch:checked::after { left: 21px; }
 
 /* A short message at the bottom of the window. */
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; max-width: min(520px, 90vw); padding: 8px 16px; border-radius: 999px; background: color-mix(in srgb, var(--text) 88%, transparent); color: var(--bg); box-shadow: 0 4px 16px rgb(0 0 0 / 0.25); }
+
+/* A row's ⋮ menu. */
+.menu-anchor { position: relative; display: inline-flex; }
+.row-menu { position: absolute; top: 100%; right: 0; z-index: 20; display: flex; flex-direction: column; min-width: 190px; margin-top: 4px; padding: 5px; border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgb(0 0 0 / 0.25); }
+.tasks .row-menu .flat { width: auto; height: auto; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; text-align: left; white-space: nowrap; }
+
+/* The actions' dialogs (close, labels, assignees, board status), as in the popover. */
+.action-dialog { width: 460px; max-width: 90vw; padding: 0; border: 0; border-radius: 12px; background: var(--surface); color: inherit; box-shadow: 0 12px 40px rgb(0 0 0 / 0.3); }
+.action-dialog::backdrop { background: rgb(0 0 0 / 0.3); }
+.action-dialog .panel { display: grid; gap: 10px; padding: 16px; }
+.action-dialog .panel h2 { margin: 0; font-size: 15px; }
+.action-dialog .panel-item { margin: 0; opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.action-dialog .panel-buttons { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.action-dialog .picker { max-height: 300px; overflow-y: auto; display: grid; gap: 2px; }
+.action-dialog .pick { display: flex; gap: 8px; align-items: center; padding: 4px 2px; }
+.action-dialog .message { margin: 0; opacity: 0.7; }

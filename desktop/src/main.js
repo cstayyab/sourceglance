@@ -158,7 +158,29 @@ class App {
             sourceOf: account => this.state.sources.find(src => src.account.id === account.id),
         });
         // Item actions as the item's account; their messages show at the bottom of the window.
-        this.actions = new Actions({store: this.store, showPanel: () => {}, notify: text => this.notify(text)});
+        // Their dialogs (close, labels, assignees, board status) show over the window.
+        const dialog = $('action-dialog');
+        this.actions = new Actions({store: this.store, notify: text => this.notify(text), showPanel: node => {
+            if (!node) {
+                dialog.close();
+                return;
+            }
+            dialog.replaceChildren(node);
+            if (!dialog.open)
+                dialog.showModal();
+        }});
+        dialog.addEventListener('click', event => {
+            // A click on the backdrop closes it.
+            if (event.target === dialog)
+                dialog.close();
+        });
+        // A row's ⋮ menu closes on a click elsewhere.
+        document.addEventListener('mousedown', event => {
+            for (const menu of document.querySelectorAll('.row-menu:not([hidden])')) {
+                if (!menu.parentElement.contains(event.target))
+                    menu.hidden = true;
+            }
+        });
         // Tasks → an item's preview, in a panel at the window's right.
         this.preview = new Preview({
             panel: $('preview-panel'),
@@ -582,6 +604,36 @@ class App {
             : this.page === 'issues' ? 'No open issues assigned to you.' : 'No open pull requests for you.'})]);
     }
 
+    /** Copies `text` and says so. */
+    async _copy(text, done) {
+        try {
+            await navigator.clipboard.writeText(text);
+            this.notify(done);
+        } catch {
+            this.notify('Couldn’t copy to the clipboard.');
+        }
+    }
+
+    /** A row's ⋮ menu: `entries` are [label, icon, onClick]. */
+    _rowMenu(entries) {
+        const menu = element('div', {className: 'row-menu', attrs: {role: 'menu', hidden: ''}}, entries.map(([label, icon, onClick]) => {
+            const entry = element('button', {className: 'flat', attrs: {type: 'button', role: 'menuitem'}}, [iconNode(icon), element('span', {text: label})]);
+            entry.addEventListener('click', () => {
+                menu.hidden = true;
+                onClick();
+            });
+            return entry;
+        }));
+        const toggle = element('button', {className: 'flat', attrs: {'type': 'button', 'title': 'More', 'aria-label': 'More', 'aria-haspopup': 'menu'}},
+            [iconNode(ICONS.more)]);
+        toggle.addEventListener('click', () => {
+            for (const other of document.querySelectorAll('.row-menu:not([hidden])'))
+                other.hidden = other !== menu || !menu.hidden;
+            menu.hidden = !menu.hidden;
+        });
+        return element('span', {className: 'menu-anchor'}, [toggle, menu]);
+    }
+
     /** A short message at the bottom of the window, like Ubuntu's toasts. */
     notify(text) {
         const toast = $('toast');
@@ -595,7 +647,8 @@ class App {
 
     /**
      * An issue or pull request: its state, number and title, its repository and labels, then
-     * Preview, Comment (with its count) and Open. Clicking the title opens the preview too;
+     * Preview, Comment (with its count), Close, a button per board it's on, Open and a ⋮ menu
+     * (Labels, Assignees, Copy reference, Copy link). Clicking the title opens the preview too;
      * Comment shows a comment box under the item, which stays open while the list redraws.
      */
     _item(item, showRepo) {
@@ -620,8 +673,17 @@ class App {
         comment.setAttribute('aria-pressed', String(this._commenting.has(key)));
         if (item.comments)
             comment.append(element('span', {className: 'badge', text: String(item.comments)}));
+        const close = button(pr ? ICONS.prClosed : ICONS.issueClosed, 'Close', () => this.actions.run(item, 'close'));
+        const boards = (item.boards ?? []).map(board => button(ICONS.boards,
+            `Move on ${board.title} (now ${board.status ?? 'No status'})`, () => this.actions.run(item, 'status', board)));
         const open = button(ICONS.open, 'Open in the browser', () => openLink(item.url).catch(e => console.warn('sourceglance: link refused', e)));
         open.disabled = !item.url;
+        const menu = this._rowMenu([
+            ['Labels…', ICONS.label, () => this.actions.run(item, 'labels')],
+            ['Assignees…', ICONS.assignees, () => this.actions.run(item, 'assignees')],
+            ['Copy reference', ICONS.copy, () => this._copy(`${item.repo}${itemRef(item)}`, 'Reference copied')],
+            ...item.url ? [['Copy link', ICONS.copy, () => this._copy(item.url, 'Link copied')]] : [],
+        ]);
         const labels = (item.labels ?? []).map(label => element('span', {className: 'label', text: label.name}));
         const state = iconNode(pr ? ICONS.pr : ICONS.issue);
         state.classList.add(pr ? 'state-pr' : 'state-open');
@@ -633,7 +695,7 @@ class App {
             iconNode(item.platform === 'gitlab' ? ICONS.gitlab : ICONS.github),
             element('span', {className: 'who'}, [title, element('small', {text: showRepo ? item.repo : ''})]),
             labels.length ? element('span', {className: 'labels'}, labels) : element('span'),
-            element('span', {className: 'row-actions'}, [preview, comment, open]),
+            element('span', {className: 'row-actions'}, [preview, comment, close, ...boards, open, menu]),
         ]);
         // Working with another item closes the preview of this one.
         row.addEventListener('mousedown', () => this.preview.leave(item), true);
@@ -682,7 +744,7 @@ class App {
 
     /** A draft on a project board: its title, status and the board. */
     _draft(board, draft) {
-        const {item} = draftTarget(board, draft);
+        const {item, board: target} = draftTarget(board, draft);
         const open = element('button', {className: 'flat', attrs: {type: 'button', title: 'Open the board'}}, [iconNode(ICONS.open)]);
         open.disabled = !board.url;
         open.addEventListener('click', () => openLink(board.url).catch(e => console.warn('sourceglance: link refused', e)));
@@ -696,11 +758,18 @@ class App {
             [iconNode(ICONS.preview)]);
         preview.disabled = !canPreview;
         preview.addEventListener('click', () => this.preview.show(item));
+        const move = element('button', {className: 'flat', attrs: {'type': 'button', 'title': 'Move to status', 'aria-label': 'Move to status'}},
+            [iconNode(ICONS.boards)]);
+        move.disabled = !board.fieldId || !(board.options?.length > 0);
+        move.addEventListener('click', () => this.actions.run(item, 'status', target));
         const row = element('li', {className: 'draft', attrs: {'data-key': item.number ?? ''}}, [
             iconNode(ICONS.draft),
             element('span', {className: 'who'}, [title,
                 element('small', {text: [draft.status ?? 'No status', board.title].join(' · ')})]),
-            element('span', {className: 'row-actions'}, [preview, open]),
+            element('span', {className: 'row-actions'}, [preview, move, open, this._rowMenu([
+                ['Copy title', ICONS.copy, () => this._copy(draft.title ?? '', 'Title copied')],
+                ...board.url ? [['Copy board link', ICONS.copy, () => this._copy(board.url, 'Link copied')]] : [],
+            ])]),
         ]);
         row.addEventListener('mousedown', () => this.preview.leave(item), true);
         return row;

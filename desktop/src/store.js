@@ -277,6 +277,16 @@ export class Store {
         };
     }
 
+    /** With made-up lists, people who can be assigned and the repository's labels. */
+    fakePeople(item) {
+        return [...new Set([...item.assignees ?? [], 'jane-doe', 'sam-lee', 'alex-kim'])].map((username, id) => ({id, username}));
+    }
+
+    fakeLabels(item) {
+        return [...new Set([...(item.labels ?? []).map(label => label.name), 'bug', 'enhancement', 'documentation'])]
+            .map(name => ({name, color: '888888'}));
+    }
+
     /** Marks an item busy while an action runs on it. Actions on one item can overlap. */
     setBusy(key, busy) {
         const count = (this._busy.get(key) ?? 0) + (busy ? 1 : -1);

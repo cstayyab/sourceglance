@@ -34,6 +34,8 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with the Accounts card in the header. Click an item's title (or Preview) to read it in a panel
   beside the list: its description, which you can edit, its comments, and a box to add one,
   with a Markdown toolbar (⌘B, ⌘I, ⌘Return posts). Comment opens the same box under the item.
+  Each row also has Close, a button per project board to move it, and a ⋮ menu with Labels,
+  Assignees, Copy reference and Copy link.
   **Desktop cards**, like the Ubuntu widgets: Summary,
   Issues, Pull requests, Project Boards and your own cards sit on the desktop under every
   window, on every Space, and stay put in Mission Control. Drag one by its header to move it;
