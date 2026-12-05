@@ -253,6 +253,30 @@ export class Store {
         };
     }
 
+    /** True while showing made-up lists (development only). */
+    get fake() {
+        return Boolean(this._fake);
+    }
+
+    /** With made-up lists, a made-up description and comments for any item. */
+    fakeDetails(item) {
+        const ago = hours => new Date(Date.now() - hours * 3600 * 1000).toISOString();
+        return {
+            body: item.kind === 'draft' ? `Notes for **${item.title}**.\n\n- [ ] Sketch it\n- [x] Agree on scope`
+                : '## What happens\n\nThe button stays **greyed out** after the cart loads, so the order can’t be placed.\n\n'
+                + '1. Add two items\n2. Open the order summary\n3. Press `Checkout`\n\n> Seen on Safari and Firefox.\n\n'
+                + '```\nTypeError: total is undefined\n```\n\nSee https://example.com/orders for the page.',
+            author: 'jane-doe',
+            createdAt: ago(30),
+            reactions: [{emoji: '👍', count: 3}],
+            comments: item.kind === 'draft' ? [] : [
+                {author: 'sam-lee', createdAt: ago(20), body: 'I can reproduce it. It started after the _pricing_ change.', reactions: []},
+                {author: 'jane-doe', createdAt: ago(2), body: 'Thanks! I’ll take a look today.', reactions: [{emoji: '🎉', count: 1}]},
+            ],
+            more: 0,
+        };
+    }
+
     /** Marks an item busy while an action runs on it. Actions on one item can overlap. */
     setBusy(key, busy) {
         const count = (this._busy.get(key) ?? 0) + (busy ? 1 : -1);

@@ -31,7 +31,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   you don't follow from the popovers, the window and the menu-bar counts. The window is laid
   out like Ubuntu's: Glance (Widgets, System Tray), Tasks (All Tasks, Issues, Pull requests,
   Project Boards, with search), Settings (Accounts, Preferences, Startup, About) and Exit,
-  with the Accounts card in the header. **Desktop cards**, like the Ubuntu widgets: Summary,
+  with the Accounts card in the header. Click an item's title (or Preview) to read it in a panel
+  beside the list: its description, which you can edit, its comments, and a box to add one,
+  with a Markdown toolbar (⌘B, ⌘I, ⌘Return posts). Comment opens the same box under the item.
+  **Desktop cards**, like the Ubuntu widgets: Summary,
   Issues, Pull requests, Project Boards and your own cards sit on the desktop under every
   window, on every Space, and stay put in Mission Control. Drag one by its header to move it;
   the spot is remembered, also on a second display. **Glance → Widgets** shows the cards as on

@@ -17,6 +17,7 @@ import {
     draftTarget,
     filterTasks,
     isMine,
+    itemKey,
     itemMatches,
     itemRef,
     listBadge,
@@ -42,14 +43,18 @@ import {
     uninstall,
 } from './platform/tauri.js';
 import {AccessPanel} from './accessPanel.js';
+import {Actions} from './actions.js';
 import {BoardsList} from './boardsList.js';
 import {DisplayNames} from './displayNames.js';
 import {ProjectStore} from './projectStore.js';
+import {Preview} from './preview.js';
 import {ProjectsEditor} from './projectsEditor.js';
+import {markdownEditor} from './markdownView.js';
 import {Store} from './store.js';
 import {WatchList} from './watchList.js';
 import {WidgetsPage} from './widgetsPage.js';
 import {ICONS, LOCAL_NETWORK_TEXT, element, errorText, groupsFor, iconNode, timeAgo, toolbarButtons} from './views.js';
+import {commentRequests} from '@shared/requests.js';
 import appIcon from '../../src/icons/sourceglance-app.svg';
 
 const factory = {
@@ -152,6 +157,22 @@ class App {
             boardsList: new BoardsList({settings: this.settings, names: this.names}),
             sourceOf: account => this.state.sources.find(src => src.account.id === account.id),
         });
+        // Item actions as the item's account; their messages show at the bottom of the window.
+        this.actions = new Actions({store: this.store, showPanel: () => {}, notify: text => this.notify(text)});
+        // Tasks → an item's preview, in a panel at the window's right.
+        this.preview = new Preview({
+            panel: $('preview-panel'),
+            icon: $('preview-icon'),
+            title: $('preview-title'),
+            subtitle: $('preview-subtitle'),
+            body: $('preview-body'),
+            close: $('preview-close'),
+            actions: this.actions,
+            accounts: () => this.accounts,
+        });
+        // Items with their comment box open, and what's typed in each, by itemKey().
+        this._commenting = new Set();
+        this._commentDrafts = new Map();
         // Glance → Widgets: the cards, as on the desktop.
         this.widgets = new WidgetsPage({
             root: $('widgets-page'),
@@ -175,6 +196,8 @@ class App {
     /** Shows a page by id (see SECTIONS), selecting its section and entry in the sidebars. */
     openPage(id) {
         const info = pageInfo(id) ?? pageInfo('issues');
+        if (info.id !== this.page)
+            this.preview?.hide();
         this.page = info.id;
         this._lastPage[info.section] = info.id;
         for (const button of document.querySelectorAll('[data-section]'))
@@ -501,6 +524,19 @@ class App {
      * Group by, like the popovers), and Project Boards. The header's search filters them.
      */
     _renderList() {
+        // A redraw (a refresh, say) keeps the comment box you're typing in focused.
+        const active = document.activeElement;
+        const typing = active?.matches?.('.comment-box textarea')
+            ? {key: active.dataset.key, start: active.selectionStart, end: active.selectionEnd} : null;
+        this._drawList();
+        if (typing) {
+            const box = [...$('list-body').querySelectorAll('.comment-box textarea')].find(node => node.dataset.key === typing.key);
+            box?.focus();
+            box?.setSelectionRange(typing.start, typing.end);
+        }
+    }
+
+    _drawList() {
         const body = $('list-body');
         const terms = searchTerms($('search').value);
         const loaded = this.state.sources.filter(src => src.status !== 'signed-out' && src.updatedAt);
@@ -546,25 +582,102 @@ class App {
             : this.page === 'issues' ? 'No open issues assigned to you.' : 'No open pull requests for you.'})]);
     }
 
-    /** An issue or pull request: its state, number and title, its repository, labels, and Open. */
+    /** A short message at the bottom of the window, like Ubuntu's toasts. */
+    notify(text) {
+        const toast = $('toast');
+        toast.textContent = text;
+        toast.hidden = false;
+        clearTimeout(this._toastTimer);
+        this._toastTimer = setTimeout(() => {
+            toast.hidden = true;
+        }, 4000);
+    }
+
+    /**
+     * An issue or pull request: its state, number and title, its repository and labels, then
+     * Preview, Comment (with its count) and Open. Clicking the title opens the preview too;
+     * Comment shows a comment box under the item, which stays open while the list redraws.
+     */
     _item(item, showRepo) {
         const pr = item.kind === 'pr';
-        const open = element('button', {className: 'flat', attrs: {type: 'button', title: 'Open in the browser'}}, [iconNode(ICONS.open)]);
+        const key = itemKey(item);
+        const button = (icon, title, onClick) => {
+            const node = element('button', {className: 'flat', attrs: {'type': 'button', title, 'aria-label': title}}, [iconNode(icon)]);
+            node.addEventListener('click', onClick);
+            return node;
+        };
+        const preview = button(ICONS.preview, 'Preview', () => this.preview.show(item));
+        const comment = button(ICONS.comment, 'Comment', () => {
+            if (this._commenting.has(key)) {
+                this._commenting.delete(key);
+                this._commentDrafts.delete(key);
+            } else {
+                this._commenting.add(key);
+            }
+            this._focusComment = this._commenting.has(key) ? key : null;
+            this._renderList();
+        });
+        comment.setAttribute('aria-pressed', String(this._commenting.has(key)));
+        if (item.comments)
+            comment.append(element('span', {className: 'badge', text: String(item.comments)}));
+        const open = button(ICONS.open, 'Open in the browser', () => openLink(item.url).catch(e => console.warn('sourceglance: link refused', e)));
         open.disabled = !item.url;
-        open.addEventListener('click', () => openLink(item.url).catch(e => console.warn('sourceglance: link refused', e)));
         const labels = (item.labels ?? []).map(label => element('span', {className: 'label', text: label.name}));
         const state = iconNode(pr ? ICONS.pr : ICONS.issue);
         state.classList.add(pr ? 'state-pr' : 'state-open');
-        return element('li', {}, [
+        const title = element('button', {className: 'title-link', attrs: {type: 'button', title: 'Preview'}},
+            [`${itemRef(item)}  ${item.title}${pr && item.reason === 'review' ? ' · review requested' : ''}`]);
+        title.addEventListener('click', () => this.preview.show(item));
+        const row = element('li', {}, [
             state,
             iconNode(item.platform === 'gitlab' ? ICONS.gitlab : ICONS.github),
-            element('span', {className: 'who'}, [
-                element('span', {text: `${itemRef(item)}  ${item.title}${pr && item.reason === 'review' ? ' · review requested' : ''}`}),
-                element('small', {text: showRepo ? item.repo : ''}),
-            ]),
-            ...labels.length ? [element('span', {className: 'labels'}, labels)] : [],
-            open,
+            element('span', {className: 'who'}, [title, element('small', {text: showRepo ? item.repo : ''})]),
+            labels.length ? element('span', {className: 'labels'}, labels) : element('span'),
+            element('span', {className: 'row-actions'}, [preview, comment, open]),
         ]);
+        // Working with another item closes the preview of this one.
+        row.addEventListener('mousedown', () => this.preview.leave(item), true);
+        if (this.state.busy?.includes(key))
+            row.classList.add('busy');
+        if (this._commenting.has(key))
+            row.append(this._commentBox(item));
+        return row;
+    }
+
+    /** The comment box under an item: the editor, Cancel and Comment. Both close it. */
+    _commentBox(item) {
+        const key = itemKey(item);
+        const close = () => {
+            this._commenting.delete(key);
+            this._commentDrafts.delete(key);
+            this._renderList();
+        };
+        let send = null;
+        const post = element('button', {className: 'primary', text: 'Comment', attrs: {type: 'button', title: '⌘Return'}});
+        const editor = markdownEditor({text: this._commentDrafts.get(key) ?? '', rows: 3, label: 'Comment',
+            placeholder: 'Write a comment (Markdown)', onSubmit: () => send(), onInput: text => {
+                this._commentDrafts.set(key, text);
+                post.disabled = commentRequests(item, text).length === 0;
+            }});
+        post.disabled = commentRequests(item, editor.textarea.value).length === 0;
+        send = () => {
+            const text = editor.textarea.value;
+            if (commentRequests(item, text).length === 0)
+                return;
+            close();
+            this.actions.send(item, commentRequests(item, text), 'Comment posted');
+        };
+        post.addEventListener('click', () => send());
+        const cancel = element('button', {text: 'Cancel', attrs: {type: 'button'}});
+        cancel.addEventListener('click', close);
+        editor.textarea.dataset.key = key;
+        const box = element('div', {className: 'comment-box'}, [editor.widget, element('div', {className: 'row-buttons'}, [
+            element('small', {className: 'hint', text: 'Markdown · ⌘Return posts'}), cancel, post])]);
+        if (this._focusComment === key) {
+            this._focusComment = null;
+            requestAnimationFrame(() => editor.focus());
+        }
+        return box;
     }
 
     /** A draft on a project board: its title, status and the board. */
@@ -573,12 +686,24 @@ class App {
         const open = element('button', {className: 'flat', attrs: {type: 'button', title: 'Open the board'}}, [iconNode(ICONS.open)]);
         open.disabled = !board.url;
         open.addEventListener('click', () => openLink(board.url).catch(e => console.warn('sourceglance: link refused', e)));
-        return element('li', {className: 'draft', attrs: {'data-key': item.number ?? ''}}, [
+        // Drafts on the board itself can be previewed; items that are issues or PRs elsewhere can't.
+        const canPreview = Boolean(item.draftId);
+        const title = canPreview
+            ? element('button', {className: 'title-link', attrs: {type: 'button', title: 'Preview'}}, [draft.title || 'Untitled draft'])
+            : element('span', {text: draft.title || 'Untitled draft'});
+        title.addEventListener('click', () => canPreview && this.preview.show(item));
+        const preview = element('button', {className: 'flat', attrs: {'type': 'button', 'title': 'Preview', 'aria-label': 'Preview'}},
+            [iconNode(ICONS.preview)]);
+        preview.disabled = !canPreview;
+        preview.addEventListener('click', () => this.preview.show(item));
+        const row = element('li', {className: 'draft', attrs: {'data-key': item.number ?? ''}}, [
             iconNode(ICONS.draft),
-            element('span', {className: 'who'}, [element('span', {text: draft.title || 'Untitled draft'}),
+            element('span', {className: 'who'}, [title,
                 element('small', {text: [draft.status ?? 'No status', board.title].join(' · ')})]),
-            open,
+            element('span', {className: 'row-actions'}, [preview, open]),
         ]);
+        row.addEventListener('mousedown', () => this.preview.leave(item), true);
+        return row;
     }
 
     /** The Accounts card under the header's button, as on Ubuntu. */

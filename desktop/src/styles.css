@@ -238,7 +238,7 @@ input.switch:checked::after { left: 21px; }
 .task-group > h3 { display: flex; align-items: center; justify-content: space-between; margin: 0 0 6px; font-size: 13px; }
 .count-pill, .task-group > h3 .count { min-width: 18px; padding: 0 6px; border-radius: 999px; background: var(--tint); font-size: smaller; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
 .tasks { list-style: none; margin: 0; padding: 0; background: var(--surface); border-radius: 12px; box-shadow: 0 0 0 1px var(--line); }
-.tasks > li { display: grid; grid-template-columns: 16px 14px minmax(40ch, 80ch) 1fr 32px; align-items: center; gap: 6px 12px; padding: 8px 12px; }
+.tasks > li { display: grid; grid-template-columns: 16px 14px minmax(40ch, 80ch) 1fr auto; align-items: center; gap: 6px 12px; padding: 8px 12px; }
 .tasks > li:hover { background: var(--hover); }
 .tasks > li:first-child { border-radius: 12px 12px 0 0; }
 .tasks > li:last-child { border-radius: 0 0 12px 12px; }
@@ -246,7 +246,7 @@ input.switch:checked::after { left: 21px; }
 .tasks > li + li { border-top: 1px solid var(--divider); }
 .tasks > li > .icon:nth-child(2) { width: 14px; height: 14px; }
 /* A draft has no platform icon. */
-.tasks > li.draft { grid-template-columns: 16px minmax(40ch, 80ch) 1fr 32px; }
+.tasks > li.draft { grid-template-columns: 16px minmax(40ch, 80ch) 1fr auto; }
 /* Open is always the last column, with or without labels. */
 .tasks > li > button.flat { grid-column: -2; }
 .tasks .who span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
@@ -347,3 +347,70 @@ input.switch:checked::after { left: 21px; }
   :root { --slide: 0ms; --panel-slide: 0ms; }
   .side-panel, .accordion[open] .rows { animation: none; }
 }
+
+/* A list row's buttons, its title (opens the preview) and the comment box under it. */
+.tasks .row-actions { grid-column: -2; display: flex; gap: 2px; }
+.tasks .row-actions .flat { position: relative; }
+.tasks .row-actions .flat[aria-pressed=true] { background: var(--hover); color: var(--accent); }
+.tasks .row-actions .badge { position: absolute; top: 1px; right: 0; min-width: 14px; padding: 0 3px; border-radius: 7px; background: var(--accent); color: #fff; font-size: 9px; line-height: 14px; }
+.tasks > li.busy { opacity: 0.6; }
+.title-link { display: block; max-width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: pre; cursor: pointer; }
+.title-link:hover { text-decoration: underline; }
+.comment-box { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 6px; margin: 2px 0 4px 28px; }
+.comment-box .row-buttons, .preview-body .row-buttons { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin: 0; }
+.comment-box .row-buttons .hint { flex: 1; margin: 0; }
+
+/* The Markdown editor: a toolbar over the text. */
+.md-editor { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); overflow: hidden; }
+.md-editor:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.md-toolbar { display: flex; align-items: center; gap: 2px; padding: 3px 6px; border-bottom: 1px solid var(--line); }
+.md-toolbar .flat { padding: 4px; line-height: 0; border-radius: 6px; }
+.md-toolbar .divider { height: 16px; margin: 0 4px; }
+.md-editor textarea { border: 0; border-radius: 0; padding: 8px 10px; resize: vertical; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; background: none; color: inherit; outline: none; }
+
+/* Drawn Markdown: descriptions and comments. */
+.markdown { display: flex; flex-direction: column; gap: 8px; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; cursor: auto; }
+.markdown > * { margin: 0; }
+.markdown h4 { font-size: 15px; }
+.markdown h5 { font-size: 13px; }
+.markdown code { padding: 1px 4px; border-radius: 4px; background: var(--hover); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+.markdown pre { padding: 8px 10px; border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); overflow-x: auto; }
+.markdown pre code { padding: 0; background: none; }
+.markdown blockquote { padding-left: 10px; border-left: 3px solid var(--line); opacity: 0.85; display: flex; flex-direction: column; gap: 6px; }
+.markdown hr { border: 0; border-top: 1px solid var(--line); }
+.markdown a { color: var(--accent); }
+.md-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.md-list li { display: flex; gap: 6px; }
+.md-list .marker { flex: none; opacity: 0.6; }
+.md-table { overflow-x: auto; }
+.md-table table { border-collapse: collapse; }
+.md-table th, .md-table td { padding: 3px 12px 3px 0; text-align: left; }
+.reactions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.reactions span { padding: 1px 8px; border-radius: 999px; font-size: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+
+/* The preview panel: wider than the other side panels, with the comment box at the bottom. */
+.preview-panel { width: min(560px, 60vw); }
+.preview-panel .side-panel-header { align-items: center; padding-left: 16px; }
+.preview-panel .who { flex: 1; min-width: 0; }
+.preview-panel .who h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview-icon .state-open { color: var(--success); }
+.preview-icon .state-pr { color: #1c71d8; }
+.preview-icon .icon { width: 20px; height: 20px; }
+.preview-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.preview-content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 16px; }
+.preview-content > hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 6px 0 0; }
+.preview-content .loading { margin: 16px; }
+.section-title { display: flex; align-items: center; gap: 6px; }
+.section-title h3 { flex: 1; margin: 0; font-size: 12px; font-weight: 600; opacity: 0.7; }
+.section-title .flat { display: flex; align-items: center; gap: 6px; }
+.editing { display: flex; flex-direction: column; gap: 8px; }
+.comment, .compose { display: flex; gap: 12px; }
+.comment-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.comment .meta { display: flex; align-items: baseline; gap: 8px; }
+.comment .meta .hint { margin: 0; }
+.comment .avatar, .compose .avatar { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); font-size: 11px; font-weight: 700; }
+.compose .md-editor { flex: 1; min-width: 0; }
+.composer { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-top: 1px solid var(--line); }
+
+/* A short message at the bottom of the window. */
+.toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 30; max-width: min(520px, 90vw); padding: 8px 16px; border-radius: 999px; background: color-mix(in srgb, var(--text) 88%, transparent); color: var(--bg); box-shadow: 0 4px 16px rgb(0 0 0 / 0.25); }

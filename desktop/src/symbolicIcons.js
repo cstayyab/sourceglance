@@ -46,4 +46,15 @@ export const SYMBOLIC = {
     trash: svg('<path d="M2.5 4.5h11M6 4.5V3h4v1.5M4 4.5l.75 9h6.5l.75-9M6.75 7v4M9.25 7v4"/>'),
     // edit-symbolic: a draft on a project board, and renaming a project.
     draft: svg('<path d="M10.5 2.5l3 3-8 8h-3v-3z"/><path d="M9 4l3 3"/>'),
+    // view-reveal-symbolic: Preview.
+    preview: svg('<path d="M1.5 8s2.5-4.75 6.5-4.75S14.5 8 14.5 8 12 12.75 8 12.75 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
+    // The editor's toolbar: format-text-bold, -italic and -strikethrough, view-list-bullet and
+    // -ordered, format-indent-more (quote) and utilities-terminal (code block).
+    bold: svg('<path d="M4.5 2.75h4.25a2.6 2.6 0 0 1 0 5.25H4.5zM4.5 8h5a2.6 2.6 0 0 1 0 5.25h-5z"/>'),
+    italic: svg('<path d="M7 2.75h5M4 13.25h5M10 2.75 6.5 13.25"/>'),
+    strike: svg('<path d="M2.5 8h11M11 4.25C10.4 3.2 9.3 2.75 8 2.75c-1.8 0-3 .9-3 2.25 0 .9.6 1.6 1.6 2M5 11.5c.6 1.1 1.7 1.75 3.1 1.75 1.9 0 3.15-.95 3.15-2.4 0-.5-.15-.95-.45-1.3"/>'),
+    bulletList: svg('<path d="M6 4h8M6 8h8M6 12h8"/><circle cx="2.75" cy="4" r=".75" fill="#000"/><circle cx="2.75" cy="8" r=".75" fill="#000"/><circle cx="2.75" cy="12" r=".75" fill="#000"/>'),
+    numberList: svg('<path d="M7 4h7M7 8h7M7 12h7M2.25 2.75h1v3M2 10.5c0-.6.5-1 1-1s1 .4 1 1c0 .8-2 1.5-2 2.75h2"/>'),
+    quote: svg('<path d="M2.5 3v10M5.5 4.5h8M5.5 8h8M5.5 11.5h5"/>'),
+    codeBlock: svg('<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M4.5 6.25 6.5 8l-2 1.75M8 10h3.5"/>'),
 };

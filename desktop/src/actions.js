@@ -3,7 +3,15 @@
 // inside the popover instead of GNOME dialogs. Every change runs as the item's account.
 import {accountForItem} from '@shared/accounts.js';
 import {assigneeChoices, itemKey, itemRef, labelChoices, moveStatusRequest} from '@shared/model.js';
-import {assigneeRequests, closeReasons, closeRequests, commentRequests, labelRequests, reopenRequests} from '@shared/requests.js';
+import {
+    assigneeRequests,
+    closeReasons,
+    closeRequests,
+    commentRequests,
+    labelRequests,
+    previewRequests,
+    reopenRequests,
+} from '@shared/requests.js';
 import {ApiError} from './platform/http.js';
 import {LOCAL_NETWORK_TEXT, element} from './views.js';
 
@@ -257,10 +265,35 @@ export class Actions {
         }
     }
 
+    /**
+     * The item's description and comments (parseDetails() in requests.js), or null after a
+     * message says why not.
+     */
+    async details(item) {
+        if (this._store.fake)
+            return this._store.fakeDetails(item);
+        const {requests, parse} = previewRequests(item);
+        return this._load(item, async ({client, token}) => {
+            const responses = [];
+            for (const request of requests)
+                responses.push(await client.send(token, request));
+            return parse(responses);
+        });
+    }
+
+    /** Sends `requests` as the item's account; true once all of them went through. */
+    send(item, requests, doneText) {
+        return this._send(item, requests, doneText);
+    }
+
     /** Sends requests in order and stops at the first failure, then reloads the lists. */
     async _send(item, requests, doneText) {
         if (requests.length === 0)
-            return;
+            return false;
+        if (this._store.fake) {
+            this._notify('These are sample lists: nothing was sent.');
+            return false;
+        }
         const key = itemKey(item);
         this._store.setBusy(key, true);
         try {
@@ -268,9 +301,11 @@ export class Actions {
             for (const request of requests)
                 await client.send(token, request);
             this._notify(`${doneText}: ${itemText(item)}`);
+            return true;
         } catch (e) {
             if (e?.name !== 'AbortError')
                 this._notify(actionErrorText(e, item));
+            return false;
         } finally {
             this._store.setBusy(key, false);
             // Part of a multi-request change may have landed either way; show what's there now.

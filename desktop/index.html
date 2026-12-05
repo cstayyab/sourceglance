@@ -218,6 +218,18 @@
     <div id="access-body" class="side-panel-body"></div>
   </aside>
 
+  <!-- Tasks → an item's preview: its description, comments and a box to add one. -->
+  <aside id="preview-panel" class="side-panel preview-panel" aria-labelledby="preview-title" hidden>
+    <div class="side-panel-header">
+      <span id="preview-icon" class="preview-icon"></span>
+      <div class="who"><h2 id="preview-title"></h2><small id="preview-subtitle"></small></div>
+      <button type="button" id="preview-close" class="flat icon-button" aria-label="Close" title="Close"><span class="icon" data-icon="close"></span></button>
+    </div>
+    <div id="preview-body" class="preview-body"></div>
+  </aside>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
