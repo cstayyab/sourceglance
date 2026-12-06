@@ -451,3 +451,30 @@ input.switch:checked::after { left: 21px; }
 .chip-remove { padding: 3px; border-radius: 50%; line-height: 0; }
 .chip-remove .icon { width: 12px; height: 12px; }
 .clear-filters { flex: none; font-size: 12px; }
+
+/* The sign-in dialog (Settings → Accounts → Add an account) and its rows. */
+.sign-in-dialog { width: 480px; }
+.sign-in-dialog .dialog-body { max-height: 72vh; }
+.sign-in-dialog .dialog-body input { width: 100%; box-sizing: border-box; }
+.sign-in-dialog .dialog-body input.invalid { outline: 2px solid #c01c28; }
+.add-accounts { display: grid; gap: 2px; padding: 4px; }
+.wizard-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.wizard-row:hover:not(:disabled) { background: var(--hover, rgb(127 127 127 / 0.12)); }
+.wizard-row:disabled { opacity: 0.55; cursor: default; }
+.wizard-row-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wizard-row-text .hint { margin: 0; font-size: 12px; }
+.features { list-style: none; margin: -4px 0 4px; padding: 0 12px; display: grid; gap: 3px; font-size: 12px; }
+.features li { display: flex; gap: 8px; align-items: flex-start; }
+.features .icon { width: 12px; height: 12px; flex: none; margin-top: 2px; }
+.features .works .icon { background-color: #26a269; }
+.features .wont .icon { background-color: #c01c28; }
+.check-row { display: flex; gap: 8px; align-items: flex-start; }
+.check-result { display: flex; flex-direction: column; gap: 2px; }
+.check-result[hidden] { display: none; }
+.spinner { width: 14px; height: 14px; flex: none; margin-top: 2px; border: 2px solid rgb(127 127 127 / 0.35); border-top-color: currentColor; border-radius: 50%; animation: spin 0.8s linear infinite; }
+.spinner[hidden] { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.device-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 8px; background: rgb(127 127 127 / 0.1); }
+.device-row[hidden] { display: none; }
+.device-code { font-family: ui-monospace, monospace; font-size: 16px; letter-spacing: 0.08em; user-select: text; }
+.wizard-message { margin: 0; padding: 0 16px 14px; font-size: 12px; }

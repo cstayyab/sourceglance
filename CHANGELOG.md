@@ -37,6 +37,10 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Each row also has Close, a button per project board to move it, and a ⋮ menu with Labels,
   Assignees, Copy reference and Copy link. A filter bar above each list narrows it by Kind,
   Accounts, Labels and Assignee (it starts as you), with the filters as chips and Clear filters.
+  **Add an account** works like Ubuntu's dialog: GitHub, GitLab, or **Connect a self-hosted
+  instance**, which checks the address and that GitHub Enterprise Server or GitLab answers
+  there, then lists the ways to sign in with what each reaches. Browser sign-in on a
+  self-hosted instance uses an application you register on it.
   **Desktop cards**, like the Ubuntu widgets: Summary,
   Issues, Pull requests, Project Boards and your own cards sit on the desktop under every
   window, on every Space, and stay put in Mission Control. Drag one by its header to move it;

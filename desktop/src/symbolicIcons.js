@@ -59,4 +59,9 @@ export const SYMBOLIC = {
     numberList: svg('<path d="M7 4h7M7 8h7M7 12h7M2.25 2.75h1v3M2 10.5c0-.6.5-1 1-1s1 .4 1 1c0 .8-2 1.5-2 2.75h2"/>'),
     quote: svg('<path d="M2.5 3v10M5.5 4.5h8M5.5 8h8M5.5 11.5h5"/>'),
     codeBlock: svg('<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M4.5 6.25 6.5 8l-2 1.75M8 10h3.5"/>'),
+    // The sign-in dialog: go-previous (back), and emblem-ok and window-close for what a sign-in
+    // method reaches and what it won't.
+    back: svg('<path d="M10 3.5 5.5 8l4.5 4.5"/>'),
+    check: svg('<path d="M3 8.5 6.5 12 13 4.5"/>'),
+    cross: svg('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>'),
 };

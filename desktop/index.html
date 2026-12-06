@@ -97,30 +97,12 @@
           <p id="accounts-message" class="hint" role="status"></p>
 
           <h2 class="page-heading">Add an account</h2>
-          <form id="add-account" class="card form">
-            <label>Platform
-              <select id="platform">
-                <option value="github">GitHub</option>
-                <option value="gitlab">GitLab</option>
-              </select>
-            </label>
-            <label>Instance
-              <input id="instance" type="text" placeholder="github.com, or your own instance" autocomplete="off" spellcheck="false">
-            </label>
-            <fieldset>
-              <legend>Sign in with</legend>
-              <label class="inline"><input type="radio" name="method" value="device" checked> Browser sign-in</label>
-              <label class="inline"><input type="radio" name="method" value="pat"> Personal access token</label>
-            </fieldset>
-            <label id="token-row" hidden>Token
-              <input id="token" type="password" autocomplete="off" spellcheck="false">
-            </label>
-            <div class="row-buttons">
-              <button type="submit" class="primary">Add account</button>
-              <button id="cancel-sign-in" type="button" hidden>Cancel</button>
-            </div>
-            <p id="sign-in-message" class="hint" role="status"></p>
-          </form>
+          <p class="hint">You can add several accounts of each, for example a personal and a work account.</p>
+          <div class="card add-accounts">
+            <button id="add-github" type="button" class="wizard-row"><span class="wizard-row-text"><strong>GitHub</strong><span class="hint">github.com</span></span><span class="icon" data-icon="add"></span></button>
+            <button id="add-gitlab" type="button" class="wizard-row"><span class="wizard-row-text"><strong>GitLab</strong><span class="hint">gitlab.com</span></span><span class="icon" data-icon="add"></span></button>
+            <button id="add-self-hosted" type="button" class="wizard-row"><span class="wizard-row-text"><strong>Connect a self-hosted instance</strong><span class="hint">GitLab self-managed or GitHub Enterprise Server</span></span><span class="icon" data-icon="add"></span></button>
+          </div>
         </section>
 
         <!-- Settings → Preferences: Organizations and Projects, as big tabs. -->
@@ -229,7 +211,8 @@
     <div id="preview-body" class="preview-body"></div>
   </aside>
 
-  <dialog id="action-dialog" class="action-dialog"></dialog>
+    <dialog id="sign-in-dialog" class="widget-dialog sign-in-dialog" aria-label="Add an account"></dialog>
+    <dialog id="action-dialog" class="action-dialog"></dialog>
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script type="module" src="/src/main.js"></script>

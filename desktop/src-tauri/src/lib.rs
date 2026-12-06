@@ -69,6 +69,13 @@ impl AppState {
         }
     }
 
+    /// The instances being checked now.
+    fn probing_bases(&self) -> Vec<String> {
+        let mut probing = self.probing.lock().unwrap();
+        probing.retain(|(_, added)| added.elapsed() < PROBE_TIME);
+        probing.iter().map(|(base, _)| base.clone()).collect()
+    }
+
     fn allow_probe(&self, base: String) {
         let mut probing = self.probing.lock().unwrap();
         probing.retain(|(b, added)| *b != base && added.elapsed() < PROBE_TIME);
@@ -396,9 +403,12 @@ fn open_link(
     url: String,
 ) -> Result<(), NetError> {
     let target = url::Url::parse(&url).map_err(|_| NetError::Invalid)?;
+    // The sign-in dialog opens pages on the instance it's checking too: registering an
+    // app, creating a token, approving a sign-in code.
     let allowed = [net::GITHUB_COM.to_string(), net::GITLAB_COM.to_string()]
         .into_iter()
         .chain(state.settings.accounts().into_iter().map(|a| a.base))
+        .chain(state.probing_bases())
         .filter_map(|base| Instance::parse(&base))
         .any(|instance| instance.contains(&target));
     if !allowed {
@@ -815,6 +825,10 @@ mod tests {
         assert_eq!(access, Access::Probing);
         let (_, access) = state.instance(net::GITHUB_COM).unwrap();
         assert_eq!(access, Access::Account);
+        assert_eq!(state.probing_bases().len(), MAX_PROBING);
+        assert!(!state
+            .probing_bases()
+            .contains(&"https://git0.example.com".to_string()));
     }
 
     #[test]

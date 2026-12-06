@@ -3,15 +3,8 @@
 // Startup, About), with search, Refresh and the Accounts card in the header. It uses the shared
 // code in src/shared. Text from the API is set with textContent, never as HTML.
 import {removeAccount, saveAccount} from '@shared/accountRegistry.js';
-import {
-    accountId,
-    accountTitle,
-    defaultBase,
-    isDefaultBase,
-    parseInstanceUrl,
-    platformName,
-} from '@shared/accounts.js';
-import {AUTHOR_GITHUB, AUTHOR_NAME, GITHUB_APP_CLIENT_ID, GITLAB_CLIENT_ID, REPO_URL} from '@lib/config.js';
+import {GITHUB_COM, GITLAB_COM, accountTitle} from '@shared/accounts.js';
+import {AUTHOR_GITHUB, AUTHOR_NAME, REPO_URL} from '@lib/config.js';
 import {
     TASK_FILTER_TYPES,
     allTasks,
@@ -30,14 +23,9 @@ import {
 } from '@shared/model.js';
 import {listen} from '@tauri-apps/api/event';
 
-import {GitHubClient} from './platform/github.js';
-import {GitLabClient} from './platform/gitlab.js';
 import {
     Settings,
-    allowInstance,
     quitApp,
-    copyDeviceCode,
-    holdToken,
     openLink,
     secrets,
     setDockIcon,
@@ -53,18 +41,14 @@ import {FilterBar} from './filterBar.js';
 import {ProjectStore} from './projectStore.js';
 import {Preview} from './preview.js';
 import {ProjectsEditor} from './projectsEditor.js';
+import {SignInWizard} from './signInWizard.js';
 import {markdownEditor} from './markdownView.js';
 import {Store} from './store.js';
 import {WatchList} from './watchList.js';
 import {WidgetsPage} from './widgetsPage.js';
-import {ICONS, LOCAL_NETWORK_TEXT, element, errorText, groupsFor, iconNode, timeAgo, toolbarButtons} from './views.js';
+import {ICONS, element, errorText, groupsFor, iconNode, timeAgo, toolbarButtons} from './views.js';
 import {commentRequests} from '@shared/requests.js';
 import appIcon from '../../src/icons/sourceglance-app.svg';
-
-const factory = {
-    github: (version, base) => new GitHubClient(version, base),
-    gitlab: (version, options) => new GitLabClient(version, options),
-};
 
 const $ = id => document.getElementById(id);
 
@@ -113,7 +97,6 @@ class App {
         this.projects = new ProjectStore(settings, this.store.clients);
         this._organizations = 0;
         this.page = 'issues';
-        this.signIn = null;
         // Which section shows; the page last open in each section is kept.
         this._lastPage = {glance: 'widgets', tasks: 'issues', settings: 'accounts'};
     }
@@ -311,14 +294,15 @@ class App {
                 $('tab-projects').hidden = tab.dataset.tab !== 'projects';
             });
         }
-        for (const radio of document.querySelectorAll('input[name=method]'))
-            radio.addEventListener('change', () => this._methodChanged());
-        $('platform').addEventListener('change', () => this._methodChanged());
-        $('add-account').addEventListener('submit', event => {
-            event.preventDefault();
-            this.addAccount().catch(e => this._signInFailed(e));
+        // Settings → Accounts: GitHub, GitLab, or a self-hosted instance, in the sign-in dialog.
+        this.signInWizard = new SignInWizard({
+            dialog: $('sign-in-dialog'),
+            save: (record, reference) => saveAccount(this.store.list, secrets, record, reference),
+            notify: text => this.notify(text),
         });
-        $('cancel-sign-in').addEventListener('click', () => this.signIn?.abort());
+        $('add-github').addEventListener('click', () => this.signInWizard.open({platform: 'github', base: GITHUB_COM}));
+        $('add-gitlab').addEventListener('click', () => this.signInWizard.open({platform: 'gitlab', base: GITLAB_COM}));
+        $('add-self-hosted').addEventListener('click', () => this.signInWizard.open());
 
         // Settings: the menu bar, the Dock icon and starting at login.
         $('bar-enabled').addEventListener('change', () => this.settings.set('bar-enabled', $('bar-enabled').checked));
@@ -476,29 +460,8 @@ class App {
         this.projects.noteBoards(this.state.sources.flatMap(src => (src.boards ?? []).map(board => board.title)));
     }
 
-    _methodChanged() {
-        $('token-row').hidden = this._method() !== 'pat';
-    }
-
-    _method() {
-        return document.querySelector('input[name=method]:checked').value;
-    }
-
     _accountsMessage(text) {
         $('accounts-message').textContent = text;
-    }
-
-    _signInFailed(e) {
-        if (e?.name === 'AbortError')
-            this._signInMessage('Sign-in cancelled.');
-        else if (e?.kind === 'local-network')
-            this._signInMessage(LOCAL_NETWORK_TEXT);
-        else
-            this._signInMessage(`Sign-in failed: ${e?.kind ?? e?.message ?? e}`);
-    }
-
-    _signInMessage(text) {
-        $('sign-in-message').textContent = text;
     }
 
     render() {
@@ -843,7 +806,7 @@ class App {
         card.replaceChildren(...people, ...people.length ? [element('hr')] : [],
             action(people.length ? 'Add another account' : 'Add an account', ICONS.signIn, () => {
                 this.openPage('accounts');
-                $('platform').focus();
+                $('add-github').focus();
             }),
             action('Manage accounts', ICONS.settings, () => this.openPage('accounts')),
             ...people.length ? [signOutAll, confirm] : []);
@@ -854,86 +817,6 @@ class App {
     _hideCard() {
         $('accounts-card').hidden = true;
         $('accounts-button').setAttribute('aria-expanded', 'false');
-    }
-
-    /** Adds a github.com, gitlab.com or self-hosted account. */
-    async addAccount() {
-        const platform = $('platform').value;
-        const typed = $('instance').value.trim();
-        const parsed = typed ? parseInstanceUrl(typed) : {base: defaultBase(platform)};
-        if (parsed.error) {
-            this._signInMessage('That isn’t a valid instance address.');
-            return;
-        }
-        const base = parsed.base;
-        const selfHosted = !isDefaultBase(platform, base);
-        if (selfHosted) {
-            await allowInstance(base);
-            const client = factory[platform]('dev', platform === 'gitlab' ? {base} : base);
-            const found = platform === 'gitlab' ? await client.probe() : await client.probeEnterprise();
-            if (!found) {
-                this._signInMessage(`No ${platformName(platform)} found at ${base}.`);
-                return;
-            }
-        }
-        const method = this._method();
-        if (method === 'device' && selfHosted) {
-            // Self-hosted browser sign-in needs the user's own OAuth app, which this form
-            // doesn't ask for yet.
-            this._signInMessage('On a self-hosted instance, sign in with a personal access token for now.');
-            return;
-        }
-        const controller = new AbortController();
-        this.signIn = controller;
-        $('cancel-sign-in').hidden = false;
-        try {
-            const reference = method === 'pat'
-                ? await holdToken(base, platform, $('token').value)
-                : await this._device(platform, base, controller.signal);
-            $('token').value = '';
-            const login = await this._login(platform, base, reference, controller.signal);
-            const account = await saveAccount(this.store.list, secrets, {
-                id: accountId(platform, base, login),
-                platform,
-                base,
-                login,
-                method,
-                // As on Ubuntu: the browser sign-in remembers which app it used (the GitHub App
-                // can't read repository files, so nothing asks it to).
-                clientId: method === 'device' && !selfHosted ? (platform === 'gitlab' ? GITLAB_CLIENT_ID : GITHUB_APP_CLIENT_ID) : null,
-            }, reference);
-            this._signInMessage(`Signed in: ${accountTitle(account)}`);
-        } catch (e) {
-            this._signInFailed(e);
-        } finally {
-            this.signIn = null;
-            $('cancel-sign-in').hidden = true;
-        }
-    }
-
-    async _device(platform, base, signal) {
-        if (platform === 'gitlab') {
-            const client = new GitLabClient('dev', {base});
-            const code = await client.requestDeviceCode(GITLAB_CLIENT_ID, signal);
-            this._showCode(code);
-            return (await client.waitForDeviceToken(GITLAB_CLIENT_ID, code, signal)).access;
-        }
-        const client = new GitHubClient('dev', base);
-        const code = await client.requestDeviceCode(GITHUB_APP_CLIENT_ID, null, signal);
-        this._showCode(code);
-        return client.waitForDeviceToken(GITHUB_APP_CLIENT_ID, code, signal);
-    }
-
-    _showCode(code) {
-        this._signInMessage(`Enter the code ${code.userCode} in your browser, then approve. Waiting…`);
-        copyDeviceCode(code.userCode).catch(e => console.warn('sourceglance: copying the code failed', e));
-        openLink(code.verificationUri).catch(e => console.warn('sourceglance: link refused', e));
-    }
-
-    async _login(platform, base, reference, signal) {
-        if (platform === 'gitlab')
-            return (await new GitLabClient('dev', {base}).getViewer(reference, signal)).username;
-        return new GitHubClient('dev', base).getViewer(reference, signal);
     }
 }
 
