@@ -17,6 +17,7 @@ use std::time::{Duration, Instant};
 use serde_json::Value;
 use tauri::{Emitter, Manager, State, WindowEvent};
 use tauri_plugin_clipboard_manager::ClipboardExt;
+use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
 use cards::Cards;
@@ -29,6 +30,10 @@ use tray::{Anchor, Tray, TrayState};
 /// added there, and how many can be at once.
 const PROBE_TIME: Duration = Duration::from_secs(10 * 60);
 const MAX_PROBING: usize = 4;
+/// How long after launch the update notice checks, for the network to come up at login.
+const UPDATE_NOTICE_DELAY: Duration = Duration::from_secs(20);
+/// The most release-note characters an update notification shows.
+const MAX_NOTES: usize = 400;
 
 /// OAuth endpoints a sign-in on a new instance may post to.
 const SIGN_IN_PATHS: &[&str] = &[
@@ -419,6 +424,31 @@ fn open_link(
         .map_err(|_| NetError::Invalid)
 }
 
+/// The update notice at login, as a macOS notification: "Source Glance 0.11.0 is available"
+/// over short release notes. Only a plain X.Y.Z version is accepted, and the notes are cut short.
+#[tauri::command]
+fn notify_update(app: tauri::AppHandle, version: String, notes: String) -> Result<(), String> {
+    if !is_plain_version(&version) {
+        return Err("not a version".into());
+    }
+    let body: String = notes.chars().take(MAX_NOTES).collect();
+    app.notification()
+        .builder()
+        .title(format!("Source Glance {version} is available"))
+        .body(body)
+        .show()
+        .map_err(|e| e.to_string())
+}
+
+/// "0.11.0": three numbers of at most six digits.
+fn is_plain_version(text: &str) -> bool {
+    let parts: Vec<&str> = text.split('.').collect();
+    parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.len() <= 6 && p.bytes().all(|b| b.is_ascii_digit()))
+}
+
 /// Copies a device sign-in code to the clipboard. Only text shaped like a code is accepted.
 #[tauri::command]
 fn copy_device_code(app: tauri::AppHandle, code: String) -> Result<(), String> {
@@ -635,6 +665,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_notification::init())
         .setup(|app| {
             let path = app
                 .path()
@@ -647,6 +678,14 @@ pub fn run() {
                 secrets: Secrets::default(),
                 probing: Mutex::new(Vec::new()),
                 user_agent: format!("sourceglance/{version}"),
+            });
+            // A little after login, the main window checks for a newer Source Glance and
+            // says so in a notification. The wait is kept here: a hidden window's timers
+            // are paused.
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(UPDATE_NOTICE_DELAY);
+                let _ = handle.emit_to("main", "update-notice", ());
             });
             app.manage(Tray::default());
             app.manage(Cards::default());
@@ -743,6 +782,7 @@ pub fn run() {
             settings_set,
             open_link,
             copy_device_code,
+            notify_update,
             tray_update,
             open_main,
             hide_popover,
@@ -809,6 +849,15 @@ mod tests {
                 "https://evil.example.com"
             )
             .is_err());
+    }
+
+    #[test]
+    fn update_notices_take_only_plain_versions() {
+        assert!(is_plain_version("0.11.0"));
+        assert!(!is_plain_version("v0.11.0"));
+        assert!(!is_plain_version("0.11"));
+        assert!(!is_plain_version("0.11.0-rc1"));
+        assert!(!is_plain_version("1234567.0.0"));
     }
 
     #[test]

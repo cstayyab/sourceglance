@@ -68,10 +68,11 @@ export default [
             'no-implied-eval': 'error',
             'no-new-func': 'error',
             'no-script-url': 'error',
-            // Shared code only from src/shared: src/lib may pull in GNOME (config.js is plain).
+            // Shared code only from src/shared: src/lib may pull in GNOME (config.js and
+            // updates.js are plain, and linted so above).
             'no-restricted-imports': ['error', {patterns: [{
-                group: ['@lib/*', '!@lib/config.js', '**/src/lib/*'],
-                message: 'Import shared code from @shared; only @lib/config.js is allowed from src/lib.',
+                group: ['@lib/*', '!@lib/config.js', '!@lib/updates.js', '**/src/lib/*'],
+                message: 'Import shared code from @shared; only @lib/config.js and @lib/updates.js are allowed from src/lib.',
             }]}],
             // API text goes in with textContent.
             'no-restricted-properties': ['error',

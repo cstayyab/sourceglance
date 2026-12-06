@@ -478,3 +478,7 @@ input.switch:checked::after { left: 21px; }
 .device-row[hidden] { display: none; }
 .device-code { font-family: ui-monospace, monospace; font-size: 16px; letter-spacing: 0.08em; user-select: text; }
 .wizard-message { margin: 0; padding: 0 16px 14px; font-size: 12px; }
+
+/* Update available, in the title bar next to Refresh. */
+.update-button { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.update-button[hidden] { display: none; }

@@ -35,6 +35,7 @@
         <h1 id="page-title" data-tauri-drag-region></h1>
         <input id="search" class="search" type="search" placeholder="Search lists" aria-label="Search lists" spellcheck="false">
         <span id="status" class="status" role="status"></span>
+        <button type="button" id="update-available" class="primary update-button" hidden><span class="icon" data-icon="update"></span>Update available</button>
         <button type="button" id="refresh" class="flat" title="Refresh" aria-label="Refresh"><span class="icon" data-icon="refresh"></span></button>
         <button type="button" id="accounts-button" class="flat accounts-button" aria-haspopup="true" aria-expanded="false"><span class="icon" data-icon="assignees"></span>Accounts</button>
       </header>
@@ -156,6 +157,12 @@
             <h2>Source Glance</h2>
             <p class="hint" id="about-version"></p>
             <p>Your GitHub and GitLab issues, pull requests and project boards, one glance away.</p>
+          </div>
+          <h3>Updates</h3>
+          <p class="hint">Source Glance asks GitHub for its newest release; nothing about you is sent.</p>
+          <div class="card form">
+            <label class="inline"><input id="check-updates" type="checkbox"> Check for updates</label>
+            <p class="hint">When a newer version is out, say so after you log in and show “Update available” in the title bar.</p>
           </div>
           <h3>Author</h3>
           <ul class="card-list">

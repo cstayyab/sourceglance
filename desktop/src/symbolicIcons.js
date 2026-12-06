@@ -61,6 +61,8 @@ export const SYMBOLIC = {
     codeBlock: svg('<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5"/><path d="M4.5 6.25 6.5 8l-2 1.75M8 10h3.5"/>'),
     // The sign-in dialog: go-previous (back), and emblem-ok and window-close for what a sign-in
     // method reaches and what it won't.
+    // software-update-available-symbolic: Update available, in the title bar.
+    update: svg('<path d="M8 2v7.5M4.75 6.5 8 9.75l3.25-3.25M2.5 11v1.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V11"/>'),
     back: svg('<path d="M10 3.5 5.5 8l4.5 4.5"/>'),
     check: svg('<path d="M3 8.5 6.5 12 13 4.5"/>'),
     cross: svg('<path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>'),

@@ -41,6 +41,9 @@ project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   instance**, which checks the address and that GitHub Enterprise Server or GitLab answers
   there, then lists the ways to sign in with what each reaches. Browser sign-in on a
   self-hosted instance uses an application you register on it.
+  **Update available** shows in the title bar when a newer Source Glance is out, and a
+  notification with short release notes says so a little after login; **Check for updates**
+  (Settings → About) turns both off. The button opens the release's page for now.
   **Desktop cards**, like the Ubuntu widgets: Summary,
   Issues, Pull requests, Project Boards and your own cards sit on the desktop under every
   window, on every Space, and stay put in Mission Control. Drag one by its header to move it;

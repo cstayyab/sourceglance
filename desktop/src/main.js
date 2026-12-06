@@ -44,6 +44,7 @@ import {ProjectsEditor} from './projectsEditor.js';
 import {SignInWizard} from './signInWizard.js';
 import {markdownEditor} from './markdownView.js';
 import {Store} from './store.js';
+import {UpdateButton} from './updates.js';
 import {WatchList} from './watchList.js';
 import {WidgetsPage} from './widgetsPage.js';
 import {ICONS, element, errorText, groupsFor, iconNode, timeAgo, toolbarButtons} from './views.js';
@@ -275,7 +276,21 @@ class App {
         for (const button of document.querySelectorAll('[data-section]'))
             button.addEventListener('click', () => this.openPage(this._lastPage[button.dataset.section]));
         $('exit').addEventListener('click', () => quitApp());
-        $('refresh').addEventListener('click', () => this.store.refresh());
+        $('refresh').addEventListener('click', () => {
+            this.store.refresh();
+            this.updates.check();
+        });
+        // Update available, next to Refresh, and Check for updates in About.
+        this.updates = new UpdateButton({button: $('update-available'), settings: this.settings});
+        $('check-updates').checked = this.settings.get('check-updates', true);
+        $('check-updates').addEventListener('change', () => this.settings.set('check-updates', $('check-updates').checked));
+        this.settings.connect(key => {
+            if (key !== 'check-updates')
+                return;
+            $('check-updates').checked = this.settings.get('check-updates', true);
+            this.updates.check({force: true});
+        });
+        this.updates.check({force: true});
         $('search').addEventListener('input', () => this._renderList());
         $('accounts-button').addEventListener('click', () => ($('accounts-card').hidden ? this._showCard() : this._hideCard()));
         document.addEventListener('mousedown', event => {
