@@ -13,10 +13,13 @@ import {
 } from '@shared/accounts.js';
 import {AUTHOR_GITHUB, AUTHOR_NAME, GITHUB_APP_CLIENT_ID, GITLAB_CLIENT_ID, REPO_URL} from '@lib/config.js';
 import {
+    TASK_FILTER_TYPES,
     allTasks,
+    asTask,
     draftTarget,
+    filterDraftsBy,
+    filterGroupsBy,
     filterTasks,
-    isMine,
     itemKey,
     itemMatches,
     itemRef,
@@ -46,6 +49,7 @@ import {AccessPanel} from './accessPanel.js';
 import {Actions} from './actions.js';
 import {BoardsList} from './boardsList.js';
 import {DisplayNames} from './displayNames.js';
+import {FilterBar} from './filterBar.js';
 import {ProjectStore} from './projectStore.js';
 import {Preview} from './preview.js';
 import {ProjectsEditor} from './projectsEditor.js';
@@ -192,6 +196,14 @@ class App {
             actions: this.actions,
             accounts: () => this.accounts,
         });
+        // A filter bar per Tasks page, as on Ubuntu: each keeps its filters while you switch.
+        const redraw = () => this._renderList();
+        this.filterBars = {
+            tasks: new FilterBar({types: TASK_FILTER_TYPES, onChange: redraw}),
+            issues: new FilterBar({types: ['label', 'assignee'], onChange: redraw}),
+            prs: new FilterBar({types: ['label', 'assignee'], onChange: redraw}),
+            boards: new FilterBar({types: ['assignee'], onChange: redraw}),
+        };
         // Items with their comment box open, and what's typed in each, by itemKey().
         this._commenting = new Set();
         this._commentDrafts = new Map();
@@ -570,38 +582,48 @@ class App {
             return [];
         });
         if (this.accounts.length === 0) {
+            $('filter-bar').replaceChildren();
             body.replaceChildren(element('p', {className: 'empty-state', text: 'Sign in to see what’s assigned to you.'}));
             return;
         }
+        const bar = this.filterBars[this.page];
+        if (bar)
+            $('filter-bar').replaceChildren(bar.widget);
+        const nothing = (isDefault, fallback) => element('p', {className: 'empty-state',
+            text: terms.length ? 'Nothing matches your search.' : isDefault ? fallback : 'Nothing matches these filters.'});
         if (this.page === 'tasks') {
-            const tasks = filterTasks(allTasks(loaded).filter(task => !task.item || isMine(task.item)), [], terms);
+            const all = allTasks(loaded);
+            bar.update(all, loaded);
+            const tasks = filterTasks(all, bar.filters, terms);
             body.replaceChildren(...notes, tasks.length
                 ? element('ul', {className: 'tasks'}, tasks.map(task => (task.item ? this._item(task.item, true) : this._draft(task.board, task.draft))))
-                : element('p', {className: 'empty-state', text: terms.length ? 'Nothing matches your search.' : 'Nothing assigned to you.'}));
+                : nothing(bar.isDefault, 'Nothing assigned to you.'));
             return;
         }
         if (this.page === 'boards') {
             const boards = loaded.filter(src => src.platform === 'github').flatMap(src => src.boards ?? []);
-            const groups = boards.map(board => ({board, drafts: board.drafts.filter(draft =>
+            bar.update(boards.flatMap(board => board.drafts).map(asTask), loaded);
+            const groups = boards.map(board => ({board, drafts: filterDraftsBy(board, bar.filters).drafts.filter(draft =>
                 filterTasks([{title: draft.title, status: draft.status, repo: board.title}], [], terms).length > 0)}))
                 .filter(({drafts}) => drafts.length > 0);
             body.replaceChildren(...notes, ...groups.length ? groups.map(({board, drafts}) => element('section', {className: 'task-group'}, [
                 element('h3', {}, [element('span', {text: board.title}), element('span', {className: 'count', text: String(drafts.length)})]),
                 element('ul', {className: 'tasks'}, drafts.map(draft => this._draft(board, draft))),
-            ])) : [element('p', {className: 'empty-state', text: terms.length ? 'Nothing matches your search.' : 'No draft items on your project boards.'})]);
+            ])) : [nothing(bar.isDefault, 'No board items assigned to you.')]);
             return;
         }
         const groupsOf = src => (this.page === 'issues' ? src.groups : src.prGroups) ?? [];
         const ui = {settings: this.settings};
         const byProject = normalizeGroupBy(this.settings.get('group-by', 'project')) === 'project';
+        bar.update(loaded.flatMap(src => groupsOf(src).flatMap(group => group.issues)).map(asTask), loaded);
         const groups = groupsFor(ui, loaded, groupsOf)
-            .map(group => ({...group, issues: group.issues.filter(item => isMine(item) && itemMatches(item, terms))}))
+            .map(group => ({...group, issues: (filterGroupsBy([group], bar.filters)[0]?.issues ?? [])
+                .filter(item => itemMatches(item, terms))}))
             .filter(group => group.issues.length > 0);
         body.replaceChildren(...notes, ...groups.length ? groups.map(group => element('section', {className: 'task-group'}, [
             element('h3', {}, [element('span', {text: group.title}), element('span', {className: 'count', text: String(group.issues.length)})]),
             element('ul', {className: 'tasks'}, group.issues.map(item => this._item(item, !(byProject && group.title === item.repo)))),
-        ])) : [element('p', {className: 'empty-state', text: terms.length ? 'Nothing matches your search.'
-            : this.page === 'issues' ? 'No open issues assigned to you.' : 'No open pull requests for you.'})]);
+        ])) : [nothing(bar.isDefault, this.page === 'issues' ? 'No open issues assigned to you.' : 'No open pull requests for you.')]);
     }
 
     /** Copies `text` and says so. */

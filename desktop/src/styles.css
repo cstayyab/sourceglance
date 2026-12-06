@@ -430,3 +430,24 @@ input.switch:checked::after { left: 21px; }
 .action-dialog .picker { max-height: 300px; overflow-y: auto; display: grid; gap: 2px; }
 .action-dialog .pick { display: flex; gap: 8px; align-items: center; padding: 4px 2px; }
 .action-dialog .message { margin: 0; opacity: 0.7; }
+
+/* The filter bar above a Tasks list: a button per kind of filter, then the chips. */
+.filter-bar { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.filter-buttons { display: flex; gap: 6px; }
+.filter-button { display: flex; align-items: center; gap: 6px; }
+.filter-button .icon { width: 12px; height: 12px; transform: rotate(90deg); opacity: 0.6; }
+.filter-button[aria-expanded=true] { background: var(--hover); }
+.filter-count { min-width: 16px; padding: 0 5px; border-radius: 8px; background: var(--accent); color: #fff; font-size: 11px; line-height: 16px; text-align: center; }
+.filter-menu { position: absolute; top: 100%; left: 0; z-index: 20; display: flex; flex-direction: column; min-width: 220px; max-height: 360px; overflow-y: auto; margin-top: 4px; padding: 5px; border-radius: 10px; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 8px 24px rgb(0 0 0 / 0.25); }
+.filter-option { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; }
+.filter-option:hover { background: var(--hover); }
+.filter-option .name { flex: 1; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-option .hint { margin: 0; font-variant-numeric: tabular-nums; }
+.chip-row { display: flex; align-items: flex-start; gap: 6px; }
+.chips { flex: 1; display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 2px 2px 8px; border-radius: 999px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); font-size: 12px; }
+.chip > .icon { width: 12px; height: 12px; opacity: 0.6; }
+.chip-value { max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip-remove { padding: 3px; border-radius: 50%; line-height: 0; }
+.chip-remove .icon { width: 12px; height: 12px; }
+.clear-filters { flex: none; font-size: 12px; }
